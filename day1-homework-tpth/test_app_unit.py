@@ -108,7 +108,8 @@ class FakeLakebase:
 
 @pytest.fixture()
 def fake():
-    return FakeLakebase()
+    db = FakeLakebase()
+    return db
 
 
 @pytest.fixture()
