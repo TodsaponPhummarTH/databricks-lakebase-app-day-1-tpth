@@ -1,0 +1,27 @@
+name: day1-homework-cicd
+
+# Real CI/CD (step 4): every push to the day1-tpth branch triggers the
+# Databricks CI/CD job. The job pulls this repo into the workspace, runs
+# the pytest suite, and deploys the app ONLY if every test passed.
+#
+# Required GitHub repository secrets (Settings > Secrets and variables > Actions):
+#   DATABRICKS_HOST  = https://dbc-9a8c33fb-9897.cloud.databricks.com
+#   DATABRICKS_TOKEN = a Databricks access token (user settings > Developer > Access tokens)
+
+on:
+  push:
+    branches: [day1-tpth]
+  workflow_dispatch: {}  # also allows a manual trigger from the GitHub Actions tab
+
+jobs:
+  trigger-databricks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Databricks CI/CD job (run tests, then deploy on green)
+        run: |
+          response=$(curl -sS -f -X POST \
+            -H "Authorization: Bearer ${{ secrets.DATABRICKS_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            "${{ secrets.DATABRICKS_HOST }}/api/2.1/jobs/run-now" \
+            -d '{"job_id": 958888647085231}')
+          echo "Databricks run started: $response"
