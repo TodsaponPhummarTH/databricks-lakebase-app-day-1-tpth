@@ -58,3 +58,72 @@ def run_write(sql: str, params: tuple | dict | None = None) -> int:
             cur.execute(sql, params)
             conn.commit()
             return cur.rowcount
+
+
+# ---------------------------------------------------------------------------
+# Support-ticket schema
+# ---------------------------------------------------------------------------
+
+_SCHEMA_SQL = (
+    """
+    CREATE TABLE IF NOT EXISTS tickets (
+        ticket_id   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        title       TEXT NOT NULL,
+        status      TEXT NOT NULL DEFAULT 'open',
+        created_by  TEXT NOT NULL,
+        created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS ticket_messages (
+        message_id   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        ticket_id    BIGINT NOT NULL REFERENCES tickets (ticket_id) ON DELETE CASCADE,
+        message_text TEXT NOT NULL,
+        author       TEXT NOT NULL,
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+    """,
+)
+
+
+def init_schema() -> None:
+    """Create the tickets / ticket_messages tables if they don't exist yet."""
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            for stmt in _SCHEMA_SQL:
+                cur.execute(stmt)
+        conn.commit()
+
+
+def create_ticket(title: str, created_by: str, status: str = "open") -> dict:
+    """Insert a support ticket and return the new row as a dict."""
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO tickets (title, status, created_by)
+                VALUES (%s, %s, %s)
+                RETURNING ticket_id, title, status, created_by, created_at
+                """,
+                (title, status, created_by),
+            )
+            row = cur.fetchone()
+        conn.commit()
+    return dict(row)
+
+
+def add_message(ticket_id: int, message_text: str, author: str) -> dict:
+    """Append a message to a ticket (FK-checked by Postgres) and return the row."""
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO ticket_messages (ticket_id, message_text, author)
+                VALUES (%s, %s, %s)
+                RETURNING message_id, ticket_id, message_text, author, created_at
+                """,
+                (ticket_id, message_text, author),
+            )
+            row = cur.fetchone()
+        conn.commit()
+    return dict(row)

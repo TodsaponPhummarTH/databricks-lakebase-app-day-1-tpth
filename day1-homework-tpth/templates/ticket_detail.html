@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Ticket #{{ ticket.ticket_id }}</title>
+  <style>
+    body { font-family: -apple-system, Arial, sans-serif; max-width: 760px; margin: 60px auto; color: #222; }
+    h1 { font-size: 22px; }
+    h2 { font-size: 16px; margin-top: 32px; }
+    label { display: block; margin-top: 16px; font-weight: 600; }
+    textarea { width: 100%; padding: 8px; margin-top: 6px; box-sizing: border-box; }
+    select, button { margin-top: 12px; padding: 8px 12px; }
+    button { cursor: pointer; }
+    .meta { color: #777; font-size: 14px; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 13px; }
+    .badge-open { background: #e3f2fd; color: #0d47a1; }
+    .badge-in_progress { background: #fff8e1; color: #7a5c00; }
+    .badge-resolved { background: #e8f5e9; color: #1b5e20; }
+    .badge-closed { background: #f1f1f1; color: #555; }
+    .message { border: 1px solid #ddd; border-radius: 6px; padding: 12px; margin-top: 12px; }
+    .message .meta { margin-bottom: 6px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <p><a href="{{ url_for('list_tickets') }}">&larr; All tickets</a></p>
+
+  <h1>{{ ticket.title }}</h1>
+  <p class="meta">
+    <span class="badge badge-{{ ticket.status }}">{{ ticket.status }}</span>
+    &middot; created by {{ ticket.created_by }}
+    on {{ ticket.created_at.strftime('%Y-%m-%d %H:%M') if ticket.created_at else '-' }}
+  </p>
+
+  <h2>Update status</h2>
+  <form method="post" action="{{ url_for('update_status', ticket_id=ticket.ticket_id) }}">
+    <select name="status">
+      {% for s in statuses %}
+      <option value="{{ s }}" {% if s == ticket.status %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Update status</button>
+  </form>
+
+  <h2>Messages</h2>
+  {% for m in messages %}
+  <div class="message">
+    <div class="meta">{{ m.author }} &middot; {{ m.created_at.strftime('%Y-%m-%d %H:%M') if m.created_at else '-' }}</div>
+    <div>{{ m.message_text }}</div>
+  </div>
+  {% else %}
+  <p>No messages yet.</p>
+  {% endfor %}
+
+  <h2>Add a message</h2>
+  <form method="post" action="{{ url_for('add_message', ticket_id=ticket.ticket_id) }}">
+    <textarea name="message_text" rows="3" placeholder="Write a message..." required></textarea>
+    <button type="submit">Add message</button>
+  </form>
+</body>
+</html>
