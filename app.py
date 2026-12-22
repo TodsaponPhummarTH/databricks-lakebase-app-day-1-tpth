@@ -171,7 +171,12 @@ def add_to_watchlist():
     client = MassiveClient()
     try:
         data = client.get_latest_price(symbol)  # <-- single API call, latest price only
-    except requests.HTTPError:
+    except requests.HTTPError as err:
+        status = getattr(err.response, "status_code", None)
+        if status in (401, 403):
+            # Auth failure: missing/invalid API key in the secret scope,
+            # NOT an unknown ticker - don't misreport it as one.
+            return jsonify({"error": f"Massive API rejected the API key (HTTP {status}). Check the 'massive' scope / 'api-key' secret."}), 500
         # Massive returns a 404/4xx for tickers it doesn't recognize.
         return jsonify({"error": f"Unknown ticker symbol: {symbol}"}), 400
 
