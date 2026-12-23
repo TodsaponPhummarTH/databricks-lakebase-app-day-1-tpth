@@ -16,6 +16,7 @@ on:
 jobs:
   trigger-databricks:
     runs-on: ubuntu-latest
+    environment: databricks
     steps:
       - name: Trigger Databricks CI/CD job (run tests, then deploy on green)
         run: |
